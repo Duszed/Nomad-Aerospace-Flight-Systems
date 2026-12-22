@@ -22,6 +22,23 @@ from aiohttp import web
 FAKE_TOKEN = "1234567890:ATLAS-LOCAL-FAKE-TOKEN-not-a-real-credential"
 BOT_USER = {"id": 1234567890, "is_bot": True, "first_name": "Nomad Atlas (local test)",
             "username": "nomad_atlas_local_test_bot"}
+# aiogram 3.34+ (Bot API 10.5) validates getMe against BotFullInfo; older
+# versions ignore the extra fields on User.
+BOT_FULL_INFO = {
+    **BOT_USER,
+    "can_join_groups": True,
+    "can_read_all_group_messages": False,
+    "supports_guest_queries": False,
+    "supports_inline_queries": False,
+    "needs_inline_query_location": False,
+    "can_connect_to_business": False,
+    "has_main_web_app": False,
+    "has_topics_enabled": False,
+    "allows_users_to_create_topics": False,
+    "has_topic_sidebar": False,
+    "can_manage_bots": False,
+    "supports_join_request_queries": False,
+}
 
 
 class FakeTelegram:
@@ -79,7 +96,7 @@ class FakeTelegram:
         if method == "getUpdates":
             return web.json_response({"ok": True, "result": await self._get_updates(params)})
         if method == "getMe":
-            return web.json_response({"ok": True, "result": BOT_USER})
+            return web.json_response({"ok": True, "result": BOT_FULL_INFO})
 
         result: object = True
         if method in ("sendMessage", "sendDocument", "editMessageReplyMarkup"):
