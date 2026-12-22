@@ -92,6 +92,8 @@ def plan_mission(area_ha: float,
     """
     if area_ha <= 0 or field_width_m <= 0 or swath_m <= 0:
         raise ValueError("area, field width and swath must all be positive")
+    if rate_l_per_ha <= 0 or alt_m <= 0:
+        raise ValueError("application rate and altitude must be positive")
 
     area_m2 = area_ha * 10_000.0
     pass_length_m = area_m2 / field_width_m

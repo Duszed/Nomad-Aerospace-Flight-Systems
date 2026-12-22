@@ -8,7 +8,7 @@
 #  Autopilot     : Hex Cube Orange+ (triple IMU, dual barometer)
 #  Firmware      : ArduCopter 4.5.x (stable)
 #  Propulsion    : 4x Hobbywing X11 G2 FOC power systems, 14S
-#  Battery       : 14S 30,000 mAh smart LiPo
+#  Battery       : 14S 30,000 mAh LiPo (analog power module; see BATT_MONITOR)
 #  GNSS          : CubePilot Here4 RTK, DroneCAN (CAN1)
 #  Radar         : Nanoradar MR72 77 GHz obstacle radar (CAN2)
 #  Altimeter     : Benewake TF03 LiDAR, 100 m (SERIAL4)
@@ -77,6 +77,8 @@ MOT_BAT_VOLT_MIN,44.8
 #  3. 14S POWER SYSTEM AND BATTERY FAILSAFE LADDER
 # ---------------------------------------------------------------------
 BATT_MONITOR,4
+# Analog voltage/current power module. If a CAN/SMBus smart battery is fitted
+# instead, change BATT_MONITOR to match its bus driver.
 BATT_CAPACITY,30000
 BATT_ARM_VOLT,50.4
 # Arming gate: takeoff refused below 3.6 V/cell.
@@ -126,10 +128,13 @@ SERIAL4_PROTOCOL,9
 SERIAL4_BAUD,115
 RNGFND1_TYPE,27
 RNGFND1_ORIENT,25
-RNGFND1_MIN_CM,20
+RNGFND1_MIN_CM,10
 RNGFND1_MAX_CM,8000
 RNGFND1_GNDCLEAR,15
-# TF03 long-range LiDAR, downward-facing, 0.2-80 m working band.
+# TF03 long-range LiDAR, downward-facing, 0.1-80 m working band.
+# MIN_CM matches TF03 10 cm blind zone so GNDCLEAR >= MIN_CM on the ground
+# and avoids out-of-range low / Bad lidar health pre-arm failures.
+# [CAL] Confirm RNGFND1_GNDCLEAR against measured mounted lens height.
 WPNAV_RFND_USE,1
 SURFTRAK_MODE,1
 # Canopy-relative height hold: LiDAR drives terrain following in
@@ -145,13 +150,16 @@ PRX1_ORIENT,0
 PRX1_YAW_CORR,0
 # MR72 forward-sector millimetre-wave radar: dust-, spray- and
 # light-immune obstacle detection to 40 m.
-AVOID_ENABLE,2
+AVOID_ENABLE,3
 AVOID_BEHAVE,1
 AVOID_MARGIN,3
 AVOID_DIST_MAX,8
-# Proximity avoidance active in pilot-assisted modes: the aircraft
-# STOPS 3 m short of an obstacle rather than sliding around it -
-# the correct behaviour between crop rows, poles and power lines.
+# Bitmask 3 = Fence (1) + Proximity (2): brakes smoothly before geofence
+# boundaries and stops 3 m short of radar obstacles instead of sliding around
+# them - the correct behaviour between crop rows, poles and power lines.
+# NOTE: Simple object avoidance (AVOID_*) operates in pilot-assisted modes
+# (Loiter/AltHold/PosHold). Configure path-planning avoidance (OA_TYPE, e.g.
+# BendyRuler) if autonomous AUTO-mode obstacle rerouting/stopping is required.
 
 
 # ---------------------------------------------------------------------
@@ -170,12 +178,14 @@ SPRAY_PUMP_RATE,3.1
 # field use. Below ~3 m/s SPRAY_PUMP_MIN sets the floor.
 SPRAY_PUMP_MIN,10
 SPRAY_SPINNER,1300
-SPRAY_SPEED_MIN,100
+SPRAY_SPEED_MIN,300
 # Speed-proportional application: flow scales with ground speed for
-# uniform L/ha; spray auto-cuts below 1 m/s so turns at row ends
-# never pool chemical on the crop.
+# uniform L/ha; spray auto-cuts below 3 m/s so SPRAY_PUMP_MIN (10% floor,
+# matching 3.1 %/(m/s) at ~3.2 m/s) cannot over-apply during row-end
+# deceleration or turns.
 RC7_OPTION,15
 # Pilot master spray switch on RC channel 7.
+# [VERIFY] Confirm RC7_OPTION,15 vs mission DO_SPRAYER interaction in SITL.
 
 
 # ---------------------------------------------------------------------
@@ -187,15 +197,17 @@ INS_ACCEL_FILTER,10
 # structural and rotor frequencies of a 30 L-class airframe.
 INS_HNTCH_ENABLE,1
 INS_HNTCH_MODE,1
-INS_HNTCH_FREQ,36
-INS_HNTCH_BW,18
+INS_HNTCH_FREQ,26
+INS_HNTCH_BW,13
 INS_HNTCH_REF,0.25
 INS_HNTCH_HMNCS,3
-# Throttle-tracking harmonic notch centred on the motor ROTATION
-# frequency at the design hover point. Read from the Hobbywing 54 V
-# dynamometer curve: at 15 kg/rotor the X11 G2 turns ~2,150 rpm, i.e.
-# ~36 Hz fundamental. HMNCS,3 adds the second harmonic, which covers
-# the two-blade blade-pass tone at ~72 Hz.
+# Throttle-tracking harmonic notch paired at the EMPTY-tank baseline to match
+# MOT_THST_HOVER,0.25 (~30 kg AUW / 7.5 kg/rotor): Hobbywing 54 V dyno curve
+# gives ~1,517 rpm (~25.3 Hz fundamental, rounded to 26 Hz).
+# ArduPilot tracks f = FREQ * sqrt(throttle / REF), so at 60 kg full-tank
+# hover (15 kg/rotor, throttle ~0.46) the notch automatically moves to
+# ~35.3 Hz (dyno: ~2,165 rpm / 36.1 Hz). HMNCS,3 adds the 2nd harmonic to
+# cover the two-blade blade-pass tone across the full 30-60 kg payload range.
 # BW set to FREQ/2 per ArduPilot large-vehicle tuning guidance.
 # [CAL] Confirm the centre frequency with an in-flight FFT (batch
 # sampling via LOG_BITMASK) during commissioning and retune if the

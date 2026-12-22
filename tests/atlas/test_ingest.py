@@ -67,12 +67,13 @@ def test_ndjson_without_sprayer_signal_is_refused(tmp_path, perfect_samples):
         track_from_ndjson(path)
 
 
-def test_ndjson_speed_source_is_an_explicit_fallback(tmp_path, perfect_samples):
-    path = write_ndjson(tmp_path / "x.ndjson", perfect_samples)
+def test_ndjson_speed_source_is_an_explicit_fallback(tmp_path, faulty_samples):
+    path = write_ndjson(tmp_path / "x.ndjson", faulty_samples)
     track = track_from_ndjson(path, SprayerConfig(kind="speed"))
-    # everything above SPRAY_SPEED_MIN counts, including the hops between passes
+    # With speed-only fallback, the 7 m/s pump dropout on pass 7 is falsely
+    # counted as sprayed even at SPRAY_SPEED_MIN = 3.0 m/s.
     assert sum(s.spray_on for s in track.samples) > sum(
-        s["spray_on"] for s in perfect_samples)
+        s["spray_on"] for s in faulty_samples)
 
 
 def test_ndjson_flow_meter_source(tmp_path, faulty_samples):
@@ -99,7 +100,7 @@ def test_ndjson_gps_glitch_is_rejected(tmp_path, perfect_samples):
         for row in rows:
             fh.write(json.dumps(row) + "\n")
     track = track_from_ndjson(path)
-    assert track.rejected_fixes == 2  # the jump out and the jump back
+    assert track.rejected_fixes == 1  # only the glitched fix; next valid fix is kept
     assert all(abs(s.lat - 40.41) < 0.01 for s in track.samples)
 
 

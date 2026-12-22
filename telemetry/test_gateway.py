@@ -80,3 +80,74 @@ def test_full_ladder_sequence(gw):
     states = [gw._check_battery(v) for v in
               [58.8, 52.0, 48.0, 47.6, 47.0, 46.5, 46.2, 46.0, 45.0]]
     assert states == ["OK", "OK", "OK", "OK", "WARN", "WARN", "WARN", "CRIT", "CRIT"]
+
+
+def test_connect_retries_when_wait_heartbeat_returns_none(monkeypatch):
+    """pymavlink returns None on timeout; connect() must retry rather than
+    proceeding with system=0."""
+    import mavlink_ground_gateway as gw_mod
+
+    class FakeVehicle:
+        def __init__(self, hb_result):
+            self._hb_result = hb_result
+            self.target_system = 1
+            self.target_component = 1
+            self.closed = False
+
+        def wait_heartbeat(self, timeout=None):
+            return self._hb_result
+
+        def close(self):
+            self.closed = True
+
+    attempts = [FakeVehicle(None), FakeVehicle(object())]
+    created = []
+
+    def fake_conn(*args, **kwargs):
+        v = attempts[len(created)]
+        created.append(v)
+        return v
+
+    monkeypatch.setattr(gw_mod.mavutil, "mavlink_connection", fake_conn)
+    monkeypatch.setattr(gw_mod.time, "sleep", lambda _: None)
+
+    g = NomadTelemetryGateway()
+    streams_called = []
+    monkeypatch.setattr(g, "_request_streams", lambda: streams_called.append(True))
+
+    g.connect()
+
+    assert len(created) == 2
+    assert created[0].closed is True
+    assert g.vehicle is created[1]
+    assert streams_called == [True]
+
+
+def test_connect_closes_previous_vehicle_before_reconnect(monkeypatch):
+    """Reconnecting must close the existing socket before re-binding UDP."""
+    import mavlink_ground_gateway as gw_mod
+
+    class FakeVehicle:
+        def __init__(self):
+            self.target_system = 1
+            self.target_component = 1
+            self.closed = False
+
+        def wait_heartbeat(self, timeout=None):
+            return object()
+
+        def close(self):
+            self.closed = True
+
+    old = FakeVehicle()
+    new = FakeVehicle()
+    monkeypatch.setattr(gw_mod.mavutil, "mavlink_connection", lambda *a, **kw: new)
+
+    g = NomadTelemetryGateway()
+    g.vehicle = old
+    monkeypatch.setattr(g, "_request_streams", lambda: None)
+
+    g.connect()
+
+    assert old.closed is True
+    assert g.vehicle is new
