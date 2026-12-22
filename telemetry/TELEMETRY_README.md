@@ -7,7 +7,7 @@ agronomic calculations can be reviewed, tested and demonstrated today.
 
 ```bash
 pip install -r requirements.txt
-pytest -v                 # 60 tests, no hardware required
+pytest -v                 # 77 tests, no hardware required
 ```
 
 ## Components
@@ -22,7 +22,7 @@ pytest -v                 # 60 tests, no hardware required
 | `coverage_logger.py` | Consumes the gateway's NDJSON stream and produces an as-applied spray record: distance actually sprayed, area covered, chemical applied, with GPS-glitch rejection and a speed gate matching `SPRAY_SPEED_MIN`. This is the VRA ingest stage in the architecture diagram. |
 | `test_spray_planner.py` | 28 tests — swath geometry, consumables, timing, waypoint export, input validation. |
 | `test_coverage_logger.py` | 21 tests — geodesy, distance integration, speed gating, glitch rejection, serialisation. |
-| `test_atlas_extensions.py` | Tests for the additions that feed [Nomad Atlas](../ATLAS.md): sprayer signals in the gateway stream, explicit sprayer source and track capture in the coverage logger, simulator mission mode, and a check that the gateway still sends nothing but its stream-rate request. |
+| `test_atlas_extensions.py` | 17 tests — additions that feed [Nomad Atlas](../ATLAS.md): sprayer signals in the gateway stream, explicit sprayer source and track capture in the coverage logger, simulator mission mode, and a check that the gateway still sends nothing but its stream-rate request. |
 
 ## Demonstrating the telemetry pipeline without hardware
 
