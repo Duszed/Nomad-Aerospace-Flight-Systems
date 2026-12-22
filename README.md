@@ -74,7 +74,7 @@ part of the commissioning process.
 ![Motor mount CAD](assets/x11_motor_mount_cad.png)
 
 **43-Inch Propeller Geometry**
-Blade length: 1082 mm | Pitch: 14 in | Dual-bolt carbon hub mount
+Propeller diameter: 1,082 mm | Pitch: 14 in | 4-bolt M4 hub mount, dual-bolt folding blades
 
 ![Propeller CAD](assets/propeller_43inch_cad.png)
 
@@ -84,6 +84,8 @@ Blade length: 1082 mm | Pitch: 14 in | Dual-bolt carbon hub mount
 
 * `/config` — Production ArduPilot parameter stack for the K30 airframe
 * `/telemetry` — Ground gateway (Python) and field edge-node firmware (C++)
+* `/notebooks` — Interactive Colab swath planning & mission simulator demo
+* `/assets` — Airframe blueprints, propulsion dyno data, CAD drawings, and pinouts
 * `SPECS.md` — Master platform specification (single source of truth)
 
 ---
@@ -97,7 +99,9 @@ Blade length: 1082 mm | Pitch: 14 in | Dual-bolt carbon hub mount
 * **Link-loss failsafes:** RC loss and ground-station loss both → RTL.
 * **Geofence:** 30 m ceiling, 1 km radius hard envelope, breach → RTL.
 * **Obstacle response:** forward radar STOPS the aircraft 3 m before an
-  obstacle  the correct behaviour among poles, trees, and power lines.
+  obstacle in pilot-assisted modes (Loiter/AltHold/PosHold) — the correct
+  behaviour among poles, trees, and power lines. AUTO-mode path-planning
+  avoidance (`OA_TYPE`) is on the roadmap.
 * **Operator visibility:** a forward FPV gimbal camera gives the pilot live
   1080p video with operator-controlled tilt, for field-edge positioning and
   obstacle identification. The camera connects to the air unit over Ethernet,
@@ -111,7 +115,7 @@ Blade length: 1082 mm | Pitch: 14 in | Dual-bolt carbon hub mount
 * **Terrain-following spray:** TF03 LiDAR holds constant nozzle height
   over uneven ground during autonomous missions.
 * **Speed-proportional application:** pump flow scales with ground speed
-  for uniform L/ha; spray auto-cuts below 1 m/s to prevent row-end pooling.
+  for uniform L/ha; spray auto-cuts below 3 m/s to prevent row-end pooling.
 * **Field microclimate telemetry:** ESP32-C6 edge nodes wake every 5
   minutes, sample temperature/humidity, and push readings to the ground
   gateway over ESP-NOW for spray-window decision support.
@@ -124,13 +128,14 @@ pulses the sensor heater, waits for thermal settling, and re-samples
 preserving reading accuracy in morning dew conditions instead of
 biasing it.
 
-Transport today is **ESP-NOW** point-to-point, which is implemented and
-working. The C6 was chosen deliberately for its **802.15.4 radio**: a
-Zigbee/Thread mesh upgrade is a firmware change on the same hardware,
-with no board redesign. That mesh firmware is on the roadmap, not yet
-written.
+Transport today is **ESP-NOW** point-to-point: the sensor-node transmitter
+firmware is implemented, while the ground-side USB receiver bridge into the
+gateway is on the roadmap. The C6 was chosen deliberately for its **802.15.4
+radio**: a Zigbee/Thread mesh upgrade is a firmware change on the same
+hardware, with no board redesign. That mesh firmware is on the roadmap, not
+yet written.
 
-![ESP32-C6 node](assets/esp32_sensor_node.png)
+![Sensirion SHT40 humidity & temperature sensor module](assets/esp32_sensor_node.png)
 
 ---
 ### Autonomous Swath Planning & Simulation

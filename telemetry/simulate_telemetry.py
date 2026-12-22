@@ -56,7 +56,8 @@ def main() -> None:
         elapsed = time.monotonic() - t0
         frac = min(elapsed / RUN_SECONDS, 1.0)
         voltage_v = BATT_START_V - frac * (BATT_START_V - BATT_END_V)
-        current_a = 36.0 + 4.0 * (elapsed % 10 < 5)  # oscillates like a real spray run
+        # Total 4-motor pack draw (~35 A/axis x 4 at 60 kg hover, see SPECS.md)
+        current_a = 140.0 + 16.0 * (elapsed % 10 < 5)  # oscillates like a real spray run
 
         conn.mav.heartbeat_send(
             mavutil.mavlink.MAV_TYPE_QUADROTOR,

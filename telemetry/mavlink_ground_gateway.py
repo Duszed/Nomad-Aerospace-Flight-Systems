@@ -20,8 +20,12 @@ commands the aircraft.
 
 import json
 import logging
+import os
 import sys
 import time
+
+# Enforce MAVLink 2 dialect before importing pymavlink
+os.environ.setdefault("MAVLINK20", "1")
 
 from pymavlink import mavutil
 
@@ -70,15 +74,29 @@ class NomadTelemetryGateway:
 
     # -- connection lifecycle ------------------------------------------------
 
+    def _close_vehicle(self) -> None:
+        """Close the active MAVLink connection so UDP ports can re-bind cleanly."""
+        if self.vehicle is not None:
+            try:
+                self.vehicle.close()
+            except Exception:  # noqa: BLE001 - best-effort socket cleanup
+                pass
+            self.vehicle = None
+
     def connect(self) -> None:
         """Block until a heartbeat is received, retrying indefinitely."""
         while True:
             try:
+                self._close_vehicle()
                 log.info("Connecting on %s ...", self.conn_string)
                 self.vehicle = mavutil.mavlink_connection(
                     self.conn_string, baud=self.baud
                 )
-                self.vehicle.wait_heartbeat(timeout=HEARTBEAT_TIMEOUT_S)
+                hb = self.vehicle.wait_heartbeat(timeout=HEARTBEAT_TIMEOUT_S)
+                if hb is None:
+                    raise TimeoutError(
+                        f"No heartbeat received within {HEARTBEAT_TIMEOUT_S}s"
+                    )
                 log.info(
                     "Heartbeat OK. system=%d component=%d",
                     self.vehicle.target_system,
@@ -89,6 +107,7 @@ class NomadTelemetryGateway:
             except Exception as exc:  # noqa: BLE001 - keep gateway alive
                 log.error("Connect failed (%s); retry in %ds",
                           exc, RECONNECT_DELAY_S)
+                self._close_vehicle()
                 time.sleep(RECONNECT_DELAY_S)
 
     def _request_streams(self) -> None:

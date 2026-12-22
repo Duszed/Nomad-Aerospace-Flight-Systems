@@ -6,8 +6,8 @@
  *           for a Zigbee/Thread mesh upgrade with no board change.
  *           Mesh firmware is NOT implemented yet - see roadmap.
  * Sensor  : Sensirion SHT4x (I2C temp/RH, on-die micro-heater)
- * Radio   : ESP-NOW point-to-point uplink to the Nomad ground gateway
- *           (implemented and working today)
+ * Radio   : ESP-NOW point-to-point uplink (sensor-node transmitter implemented;
+ *           ground-side USB receiver bridge / gateway ingest on roadmap)
  * Power   : 18650 Li-Ion, deep-sleep duty cycle, ADC battery monitor
  *
  * Condensation handling (done correctly):
@@ -117,7 +117,13 @@ float readBatteryVolts() {
 // ---------------------------------------------------------------------------
 // ESP-NOW uplink
 // ---------------------------------------------------------------------------
+// ESP-IDF 5.5+ (Arduino-ESP32 3.3+) changed the send callback first argument
+// from const uint8_t *mac_addr to const wifi_tx_info_t *tx_info.
+#if defined(ESP_IDF_VERSION_MAJOR) && (ESP_IDF_VERSION_MAJOR >= 5) && (ESP_IDF_VERSION_MINOR >= 5)
+void onEspNowSent(const wifi_tx_info_t * /*tx_info*/, esp_now_send_status_t status) {
+#else
 void onEspNowSent(const uint8_t * /*mac*/, esp_now_send_status_t status) {
+#endif
   sendComplete = true;
   Serial.printf("[NOMAD] ESP-NOW send: %s\n",
                 status == ESP_NOW_SEND_SUCCESS ? "OK" : "FAILED");
@@ -145,7 +151,11 @@ bool espNowInit() {
 void espNowSendJson(const String &json) {
   if (!espNowInit()) return;
   sendComplete = false;
-  esp_now_send(GATEWAY_MAC, (const uint8_t *)json.c_str(), json.length());
+  esp_err_t err = esp_now_send(GATEWAY_MAC, (const uint8_t *)json.c_str(), json.length());
+  if (err != ESP_OK) {
+    Serial.printf("[NOMAD] ERROR: esp_now_send failed (%d)\n", (int)err);
+    return;
+  }
 
   uint32_t t0 = millis();                  // used only as a local wait timer
   while (!sendComplete && millis() - t0 < 1000) delay(10);

@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 
 SWATH_M = 7.0                 # effective spray width, see SPECS.md
 RATE_L_PER_HA = 15.0          # nominal application rate
-SPRAY_MIN_SPEED_MS = 1.0      # SPRAY_SPEED_MIN 100 cm/s - below this, spray is off
+SPRAY_MIN_SPEED_MS = 3.0      # SPRAY_SPEED_MIN 300 cm/s - below this, spray is off
 MAX_PLAUSIBLE_STEP_M = 200.0  # reject GPS jumps larger than this
 
 
@@ -47,6 +47,7 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dl = math.radians(lon2 - lon1)
     a = (math.sin(dp / 2) ** 2
          + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2)
+    a = min(1.0, max(0.0, a))
     return 2 * r * math.asin(math.sqrt(a))
 
 
@@ -112,15 +113,13 @@ class CoverageLogger:
             self.rec.started_utc = stamp
         self.rec.ended_utc = stamp
 
-        self.rec.fix_count += 1
-
         if self._last_pos is not None:
             step = haversine_m(self._last_pos[0], self._last_pos[1], lat, lon)
 
             if step > MAX_PLAUSIBLE_STEP_M:
-                # GPS glitch - do not let it inflate the coverage record
+                # GPS glitch - keep _last_pos at the last valid fix so the
+                # next legitimate fix is not falsely rejected too.
                 self.rec.rejected_fixes += 1
-                self._last_pos = (lat, lon)
                 return
 
             # Spray is speed-gated in the flight controller (SPRAY_SPEED_MIN),
@@ -130,6 +129,7 @@ class CoverageLogger:
             else:
                 self.rec.transit_distance_m += step
 
+        self.rec.fix_count += 1
         self._last_pos = (lat, lon)
         self._recompute()
 
@@ -157,7 +157,7 @@ class CoverageLogger:
             f"GPS fixes used       {r.fix_count:>12d}",
             f"GPS fixes rejected   {r.rejected_fixes:>12d}",
             f"Min battery          "
-            f"{(f'{r.min_battery_v:.2f} V' if r.min_battery_v else '-'):>12}",
+            f"{(f'{r.min_battery_v:.2f} V' if r.min_battery_v is not None else '-'):>12}",
             "=" * 44,
         ])
 

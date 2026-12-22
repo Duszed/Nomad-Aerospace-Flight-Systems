@@ -7,7 +7,7 @@ agronomic calculations can be reviewed, tested and demonstrated today.
 
 ```bash
 pip install -r requirements.txt
-pytest -v                 # 50 tests, no hardware required
+pytest -v                 # 60 tests, no hardware required
 ```
 
 ## Components
@@ -18,10 +18,10 @@ pytest -v                 # 50 tests, no hardware required
 | `spray_planner.py` | Generates the boustrophedon spray pattern, computes passes, chemical volume, tank refills and time on task. Exports QGroundControl `.waypoints` files. Fully offline. |
 | `simulate_telemetry.py` | Emits synthetic MAVLink telemetry so the gateway can be run end-to-end with no aircraft. Battery ramps down to exercise the failsafe alert thresholds. |
 | `esp32_field_sensor_node.ino` | ESP32-C6 field node firmware — SHT4x microclimate sampling with conditional dew-clearing heater cycle, ESP-NOW uplink, deep-sleep duty cycle. |
-| `test_gateway.py` | 9 tests — battery-state classification against the 14S ladder in SPECS.md. |
+| `test_gateway.py` | 11 tests — battery-state classification against the 14S ladder in SPECS.md, heartbeat timeout retries, and socket cleanup before reconnect. |
 | `coverage_logger.py` | Consumes the gateway's NDJSON stream and produces an as-applied spray record: distance actually sprayed, area covered, chemical applied, with GPS-glitch rejection and a speed gate matching `SPRAY_SPEED_MIN`. This is the VRA ingest stage in the architecture diagram. |
-| `test_spray_planner.py` | 18 tests — swath geometry, consumables, timing, waypoint export, input validation. |
-| `test_coverage_logger.py` | 17 tests — geodesy, distance integration, speed gating, glitch rejection, serialisation. |
+| `test_spray_planner.py` | 28 tests — swath geometry, consumables, timing, waypoint export, input validation. |
+| `test_coverage_logger.py` | 21 tests — geodesy, distance integration, speed gating, glitch rejection, serialisation. |
 
 ## Demonstrating the telemetry pipeline without hardware
 
