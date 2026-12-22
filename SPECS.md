@@ -78,10 +78,6 @@ commands the aircraft.
 pair carries control, telemetry and FPV video on one link. `SERIAL2` in
 `/config` connects to the MK15 air unit's telemetry UART.
 
-Chosen over CubePilot Herelink on cost (MK15 Agriculture ≈ $448) and
-because SIYI documents the MK15 ↔ A2 mini pairing directly, alongside
-Pixhawk/ArduPilot and QGroundControl support.
-
 ## Field Operations
 
 > How the aircraft knows where it is, where the field boundary is, and
