@@ -157,3 +157,34 @@ def test_summary_renders_without_error():
     out = lg.summary()
     assert "AS-APPLIED SPRAY RECORD" in out
     assert "North 12" in out
+
+
+def test_gps_glitch_does_not_poison_last_pos_or_fix_count():
+    lg = CoverageLogger("test")
+    lg.consume(speed(7.0))
+    lg.consume(pos(40.4100, 68.8400))
+    lg.consume(pos(45.0000, 70.0000))  # glitch (>200 m)
+    lg.consume(pos(40.4109, 68.8400))  # valid fix ~100 m north of first fix
+    assert lg.rec.rejected_fixes == 1
+    assert lg.rec.fix_count == 2
+    assert 90 < lg.rec.sprayed_distance_m < 110
+
+
+def test_movement_below_updated_spray_speed_is_transit():
+    lg = CoverageLogger("test")
+    lg.consume(speed(2.0))  # below SPRAY_MIN_SPEED_MS (3.0 m/s)
+    lg.consume(pos(40.4100, 68.8400))
+    lg.consume(pos(40.4109, 68.8400))
+    assert lg.rec.sprayed_distance_m == pytest.approx(0.0)
+    assert lg.rec.transit_distance_m > 50
+
+
+def test_summary_formats_zero_volt_battery():
+    lg = CoverageLogger("test")
+    lg.consume(batt(0.0))
+    assert "0.00 V" in lg.summary()
+
+
+def test_haversine_antipodal_does_not_raise():
+    d = haversine_m(0.0, 0.0, 0.0, 180.0)
+    assert 19_000_000 < d < 21_000_000

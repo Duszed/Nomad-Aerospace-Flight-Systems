@@ -187,3 +187,14 @@ def test_last_pass_stays_inside_the_field():
 def test_invalid_inputs_are_rejected(area, width, swath):
     with pytest.raises(ValueError):
         plan_mission(area_ha=area, field_width_m=width, swath_m=swath)
+
+
+@pytest.mark.parametrize("rate,alt", [
+    (0, 3.0),
+    (-10, 3.0),
+    (15.0, 0),
+    (15.0, -2.0),
+])
+def test_invalid_rate_or_alt_rejected(rate, alt):
+    with pytest.raises(ValueError):
+        plan_mission(area_ha=10, field_width_m=300, rate_l_per_ha=rate, alt_m=alt)

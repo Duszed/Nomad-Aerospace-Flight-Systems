@@ -20,13 +20,13 @@
 | Item | Specification |
 |---|---|
 | Powertrain | 4× Hobbywing X11 G2 FOC integrated units |
-| Propellers | 43×14 in folding carbon (1,082 mm blade) |
+| Propellers | 43×14 in folding carbon (1,082 mm tip-to-tip diameter) |
 | Battery | **14S** LiPo, 30,000 mAh (58.8 V full / 51.8 V nominal) |
 | Hover point (design) | ~15 kg/axis → ~1.92 kW/axis → **~36 A per axis at 54 V** |
 | Design efficiency at hover | ~7.8 g/W (to be validated on dynamometer) |
 | ESC control | Standard PWM 1,100–1,940 µs; FOC internal to ESC |
 | ESC telemetry | Hobbywing DataLink (independent of flight controller) |
-| Hover rotor speed | **~2,150 rpm at 15 kg/rotor** (Hobbywing 54 V dyno curve) → rotation fundamental **~36 Hz**; two-blade blade-pass ~72 Hz, covered by the 2nd notch harmonic |
+| Hover rotor speed | Empty ~30 kg: **~1,517 rpm (~25–26 Hz)** at throttle ~0.25 (`INS_HNTCH_FREQ,26` / `INS_HNTCH_REF,0.25`); loaded 60 kg: **~2,165 rpm (~36 Hz)** at throttle ~0.46 (Hobbywing 54 V dyno curve). Dynamic notch tracks via `sqrt(throttle/ref)`, with 2nd harmonic covering two-blade blade-pass tone across the full payload range |
 
 ## Battery failsafe ladder (14S)
 
@@ -48,7 +48,7 @@ commands the aircraft.
 | Obstacle radar | **1× Nanoradar MR72, 77 GHz, forward sector (~112°)**, RadarCAN on CAN2 (dedicated bus) |
 | Terrain altimeter | Benewake TF03 LiDAR, **UART on SERIAL4** |
 | Terrain following | TF03-driven, canopy-relative height hold in spray missions |
-| Avoidance behaviour | STOP 3 m before obstacle (no slide) |
+| Avoidance behaviour | STOP 3 m before obstacle (no slide) in pilot-assisted modes (Loiter/AltHold/PosHold); `AVOID_ENABLE,3` also brakes at geofence. AUTO-mode path-planning avoidance (`OA_TYPE`) is on the roadmap |
 | Situational awareness | **SIYI A2 mini** FPV gimbal camera — 160° horizontal FOV, single-axis tilt (−90°…+25°), 1/2.7" starlight sensor, 1080p. Independent of the flight controller; requires no ArduPilot parameters |
 
 ## Spray System
@@ -61,7 +61,7 @@ commands the aircraft.
 | Nozzle | Centrifugal atomiser, efficient droplet atomisation |
 | Required flow at cruise | ~4.4 L/min (15 L/ha × 7 m swath × 7 m/s cruise) |
 | Design margin | ~4.5× at rated flow — comfortable headroom for back-pressure, tubing losses and future rate increases |
-| Control | `SERVO9_FUNCTION,22` (pump) / `SERVO10_FUNCTION,23` (spinner), flow slaved to ground speed via `SPRAY_PUMP_RATE` / `SPRAY_SPEED_MIN` — see `/config` |
+| Control | `SERVO9_FUNCTION,22` (pump) / `SERVO10_FUNCTION,23` (spinner), flow slaved to ground speed via `SPRAY_PUMP_RATE,3.1` / `SPRAY_SPEED_MIN,300` (3 m/s cutoff) — see `/config` |
 
 ## Control & Video Link
 
@@ -109,7 +109,7 @@ cloud account or third-party service.
 | Telemetry downlink | MAVLink 2, SERIAL2 @ 57,600 — via the SIYI MK15 air unit (no separate telemetry radio) |
 | Ground gateway | Python 3.9+ / pymavlink, alerting + NDJSON data feed |
 | Field edge node MCU | **ESP32-C6** (RISC-V, Wi-Fi 6 / BLE 5 / 802.15.4) |
-| Field node radio | **ESP-NOW** point-to-point to ground gateway (implemented). C6's 802.15.4 radio makes Zigbee/Thread mesh a firmware-only upgrade — no board change |
+| Field node radio | **ESP-NOW** point-to-point (sensor-node transmitter implemented; ground USB receiver dongle / gateway ingest bridge on roadmap). C6's 802.15.4 radio makes Zigbee/Thread mesh a firmware-only upgrade — no board change |
 | Field node sensor | Sensirion SHT4x I2C temp/RH with conditional micro-heater |
 | Node duty cycle | 5 min deep-sleep wake cycle, 18650 Li-Ion powered |
 
